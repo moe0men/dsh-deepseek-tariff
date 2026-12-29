@@ -97,20 +97,6 @@ test('Friday evening, weekends and late Sunday wait for Monday 04:00', () => {
   assert.equal(sunday.at.getTime() - localDate(2026, 0, 4, 23, 59).getTime(), 4 * 60 * 60 * 1000 + 60 * 1000)
 })
 
-test('the next-change hint names the weekday as well as the time', () => {
-  const next = api.getNextTransition(localDate(2026, 0, 2, 14, 0))
-  assert.equal(next.at.getDay(), 1)
-  assert.equal(api.DICTIONARIES.ru[`weekday.${next.at.getDay()}`], 'Пн')
-  assert.equal(
-    api.fill(api.DICTIONARIES.ru['next.peak'], { day: 'Пн', time: api.formatTime(next.at) }),
-    'Пн, 04:00 — дорого ×2',
-  )
-  assert.equal(
-    api.fill(api.DICTIONARIES.en['next.cheap'], { day: 'Mon', time: '07:00' }),
-    'Mon, 07:00 — off-peak ×1',
-  )
-})
-
 test('every boundary across a sample week alternates the tariff', () => {
   const start = localDate(2026, 0, 5, 0, 0)
   for (let step = 0; step < 7 * 24 * 4; step += 1) {

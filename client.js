@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.2.0'
+    const VERSION = '0.3.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -31,23 +31,12 @@ window.__ModuleLoader__.load({
       ru: {
         'strip.cheap': 'Дёшево ×1',
         'strip.peak': 'Дорого ×2',
-        'status.current': 'Сейчас',
         'until.peak': 'До дорогого времени',
         'until.cheap': 'До дешёвого времени',
-        'next.peak': '{day}, {time} — дорого ×2',
-        'next.cheap': '{day}, {time} — дёшево ×1',
         'duration.hms': '{hours} ч {minutes} мин {seconds} с',
-        'weekday.0': 'Вс',
-        'weekday.1': 'Пн',
-        'weekday.2': 'Вт',
-        'weekday.3': 'Ср',
-        'weekday.4': 'Чт',
-        'weekday.5': 'Пт',
-        'weekday.6': 'Сб',
         'strip.untilPeak': 'до ×2',
         'strip.untilCheap': 'до ×1',
         'panel.title': 'Тариф DeepSeek',
-        'panel.localTime': 'Местное время',
         'schedule.title': 'Расписание',
         'schedule.local': 'местное время',
         'schedule.weekdays': 'Пн–Пт',
@@ -56,7 +45,6 @@ window.__ModuleLoader__.load({
         'schedule.weekend.periods': 'весь день',
         'schedule.peak': 'дорого ×2',
         'schedule.cheap': 'дёшево ×1',
-        'schedule.weekdaysOutside': 'В будни вне этих окон — дёшево ×1.',
         close: 'Закрыть',
         'button.ariaCheap': 'Тариф DeepSeek: сейчас дёшево ×1. До дорогого времени {duration}. Нажмите, чтобы открыть расписание.',
         'button.ariaPeak': 'Тариф DeepSeek: сейчас дорого ×2. До дешёвого времени {duration}. Нажмите, чтобы открыть расписание.',
@@ -64,23 +52,12 @@ window.__ModuleLoader__.load({
       en: {
         'strip.cheap': 'Off-peak ×1',
         'strip.peak': 'Peak ×2',
-        'status.current': 'Now',
         'until.peak': 'Until peak time',
         'until.cheap': 'Until off-peak time',
-        'next.peak': '{day}, {time} — peak ×2',
-        'next.cheap': '{day}, {time} — off-peak ×1',
         'duration.hms': '{hours} h {minutes} min {seconds} s',
-        'weekday.0': 'Sun',
-        'weekday.1': 'Mon',
-        'weekday.2': 'Tue',
-        'weekday.3': 'Wed',
-        'weekday.4': 'Thu',
-        'weekday.5': 'Fri',
-        'weekday.6': 'Sat',
         'strip.untilPeak': 'to ×2',
         'strip.untilCheap': 'to ×1',
         'panel.title': 'DeepSeek tariff',
-        'panel.localTime': 'Local time',
         'schedule.title': 'Schedule',
         'schedule.local': 'local time',
         'schedule.weekdays': 'Mon–Fri',
@@ -89,7 +66,6 @@ window.__ModuleLoader__.load({
         'schedule.weekend.periods': 'all day',
         'schedule.peak': 'peak ×2',
         'schedule.cheap': 'off-peak ×1',
-        'schedule.weekdaysOutside': 'Weekdays outside these windows are off-peak ×1.',
         close: 'Close',
         'button.ariaCheap': 'DeepSeek tariff: off-peak ×1 now. Until peak time: {duration}. Press to open the schedule.',
         'button.ariaPeak': 'DeepSeek tariff: peak ×2 now. Until off-peak time: {duration}. Press to open the schedule.',
@@ -366,38 +342,6 @@ window.__ModuleLoader__.load({
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: -2px;
 }
-.tariff-current {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex: none;
-}
-.tariff-eyebrow {
-  margin-bottom: 2px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 16px;
-}
-.tariff-state {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--dsw-alias-label-primary);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.tariff-state .tariff-dot { width: 8px; height: 8px; }
-.tariff-clock { flex: none; text-align: right; }
-.tariff-clock-time {
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .tariff-divider {
   flex: none;
   height: 1px;
@@ -431,12 +375,6 @@ window.__ModuleLoader__.load({
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.tariff-next {
-  margin-top: 1px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 16px;
 }
 .tariff-schedule {
   display: flex;
@@ -487,8 +425,7 @@ window.__ModuleLoader__.load({
   line-height: 18px;
   white-space: nowrap;
 }
-.tariff-row-sub,
-.tariff-schedule-note {
+.tariff-row-sub {
   padding-left: 15px;
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
@@ -518,8 +455,6 @@ window.__ModuleLoader__.load({
         seconds: pad2(duration.seconds),
       })
       const clockText = formatClock(duration)
-      const nextTime = state.nextChange === null ? '' : formatTime(state.nextChange)
-      const nextDay = state.nextChange === null ? '' : t(`weekday.${state.nextChange.getDay()}`)
       const label = t(isPeak ? 'strip.peak' : 'strip.cheap')
       const ariaLabel = t(isPeak ? 'button.ariaPeak' : 'button.ariaCheap', { duration: durationText })
 
@@ -620,23 +555,9 @@ window.__ModuleLoader__.load({
             onClick: closePanel,
           }, h(CloseIcon)),
         ),
-        h('div', { className: 'tariff-current' },
-          h('div', null,
-            h('div', { className: 'tariff-eyebrow' }, t('status.current')),
-            h('div', { className: 'tariff-state' },
-              h(Dot, { kind: state.status }),
-              h('span', null, label),
-            ),
-          ),
-          h('div', { className: 'tariff-clock', 'aria-label': t('panel.localTime') },
-            h('div', { className: 'tariff-clock-time' }, `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`),
-          ),
-        ),
-        h('hr', { className: 'tariff-divider' }),
         h('div', { className: `tariff-countdown-block next-${pendingStatus}` },
           h('div', { className: 'tariff-until' }, t(nextIsPeak ? 'until.peak' : 'until.cheap')),
           h('div', { className: 'tariff-timer', role: 'timer' }, durationText),
-          h('div', { className: 'tariff-next' }, t(nextIsPeak ? 'next.peak' : 'next.cheap', { day: nextDay, time: nextTime })),
         ),
         h('hr', { className: 'tariff-divider' }),
         h('div', { className: 'tariff-schedule' },
@@ -660,7 +581,6 @@ window.__ModuleLoader__.load({
             ),
             h('div', { className: 'tariff-row-sub' }, t('schedule.weekend.periods')),
           ),
-          h('div', { className: 'tariff-schedule-note' }, t('schedule.weekdaysOutside')),
         ),
       )
         : null
