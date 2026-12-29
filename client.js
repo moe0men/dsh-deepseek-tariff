@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.4.0'
+    const VERSION = '0.5.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -122,8 +122,9 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /** Short countdown for the sidebar strip: hours and minutes only. */
     function formatClock(duration) {
-      return `${pad2(duration.hours)}:${pad2(duration.minutes)}:${pad2(duration.seconds)}`
+      return `${pad2(duration.hours)}:${pad2(duration.minutes)}`
     }
 
     function formatTime(date) {

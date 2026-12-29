@@ -108,12 +108,12 @@ test('every boundary across a sample week alternates the tariff', () => {
   }
 })
 
-test('countdowns keep hours, minutes and seconds', () => {
+test('the strip keeps hours and minutes while the card countdown keeps seconds', () => {
   const duration = api.splitDuration(4 * 60 * 60 * 1000 + 8 * 60 * 1000 + 32 * 1000)
   assert.deepEqual({ ...duration }, { hours: 4, minutes: 8, seconds: 32 })
-  assert.equal(api.formatClock(duration), '04:08:32')
-  assert.equal(api.formatClock(api.splitDuration(63 * 60 * 60 * 1000)), '63:00:00')
-  assert.equal(api.formatClock(api.splitDuration(999)), '00:00:01')
+  assert.equal(api.formatClock(duration), '04:08')
+  assert.equal(api.formatClock(api.splitDuration(63 * 60 * 60 * 1000)), '63:00')
+  assert.equal(api.formatClock(api.splitDuration(999)), '00:00')
   assert.equal(api.fill(api.DICTIONARIES.ru['duration.hms'], { hours: 4, minutes: '08', seconds: '32' }), '4 ч 08 мин 32 с')
   assert.equal(api.fill(api.DICTIONARIES.en['duration.hms'], { hours: 4, minutes: '08', seconds: '32' }), '4 h 08 min 32 s')
 })
