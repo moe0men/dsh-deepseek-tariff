@@ -35,6 +35,7 @@ vm.runInNewContext(source, {
   Number,
   String,
   Boolean,
+  Set,
   Error,
   TypeError,
   setTimeout,
@@ -95,6 +96,36 @@ test('Friday evening, weekends and late Sunday wait for Monday 04:00', () => {
   const sunday = api.getNextTransition(localDate(2026, 0, 4, 23, 59))
   assert.equal(sunday.at.getTime(), localDate(2026, 0, 5, 4, 0).getTime())
   assert.equal(sunday.at.getTime() - localDate(2026, 0, 4, 23, 59).getTime(), 4 * 60 * 60 * 1000 + 60 * 1000)
+})
+
+test('official Chinese holiday ranges for 2026 and 2027 are loaded', () => {
+  assert.equal(api.CHINA_HOLIDAY_RANGES.length, 14)
+  assert.equal(api.CHINA_HOLIDAYS.size, 62)
+  assert.equal(api.CHINA_HOLIDAY_BOUNDARIES.length, 28)
+})
+
+test('Chinese public holidays are cheap all day in Beijing time', () => {
+  // Beijing midnight (UTC+8) is 16:00 UTC on the previous calendar day.
+  assert.equal(api.isChinaHoliday(new Date('2026-12-31T15:59:59Z')), false)
+  assert.equal(api.isChinaHoliday(new Date('2026-12-31T16:00:00Z')), true)
+  assert.equal(api.isChinaHoliday(new Date('2027-01-03T15:59:59Z')), true)
+  assert.equal(api.isChinaHoliday(new Date('2027-01-03T16:00:00Z')), false)
+
+  // 2027 Spring Festival is Feb 5-13. Feb 10 is a Wednesday inside the holiday.
+  // This local morning falls inside the normal 04:00-07:00 peak window.
+  assert.equal(api.getStatus(localDate(2027, 1, 10, 5, 0)), 'cheap')
+  // The same Wednesday one week later is a normal peak morning.
+  assert.equal(api.getStatus(localDate(2027, 1, 17, 5, 0)), 'peak')
+})
+
+test('countdown skips peak windows suppressed by a Chinese holiday', () => {
+  const holidayMidday = localDate(2027, 1, 10, 12, 0)
+  const state = api.getTariffState(holidayMidday)
+  assert.equal(state.status, 'cheap')
+  assert.equal(state.nextStatus, 'peak')
+  assert.ok(state.nextChange instanceof Date)
+  // The holiday ends at 2027-02-13 24:00 Beijing time.
+  assert.ok(state.nextChange.getTime() > Date.parse('2027-02-13T16:00:00Z'))
 })
 
 test('every boundary across a sample week alternates the tariff', () => {

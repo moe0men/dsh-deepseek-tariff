@@ -9,7 +9,7 @@ const text = async path => readFile(new URL(path, root), 'utf8')
 test('package is a DSH bundle with a client half and display resources', async () => {
   const manifest = await json('package.json')
   assert.equal(manifest.name, 'dsh-deepseek-tariff')
-  assert.equal(manifest.version, '0.6.0')
+  assert.equal(manifest.version, '0.7.0')
   assert.equal(manifest.engines.dsh, '^0.4.0-rc.1')
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(manifest.dsh.client.platform, 'web')

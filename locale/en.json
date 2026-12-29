@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DeepSeek tariff indicator",
-    "description": "Adds a slim strip above the “Logged in to DeepSeek” button at the bottom of the sidebar. A coloured dot shows the current tariff multiplier, alongside the time until the next change and a short “to ×2” or “to ×1” hint. Click it to open a card with a countdown and the schedule in local time. Weekdays from 04:00 to 07:00 and from 09:00 to 13:00 use ×2; all other times and the whole weekend use ×1. The plugin reads the computer's system clock and makes no network requests."
+    "description": "Adds a slim strip above the “Logged in to DeepSeek” button at the bottom of the sidebar. A coloured dot shows the current tariff multiplier, alongside the time until the next change and a short “to ×2” or “to ×1” hint. Click it to open a card with a countdown and the schedule in local time. Weekdays from 04:00 to 07:00 and from 09:00 to 13:00 use ×2; all other times and the whole weekend use ×1. Official Chinese public holidays for 2026–2027 are off-peak all day but are not shown in the schedule. The plugin reads the computer's system clock and makes no network requests."
   }
 }

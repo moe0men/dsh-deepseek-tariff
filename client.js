@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.6.0'
+    const VERSION = '0.7.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -26,6 +26,44 @@ window.__ModuleLoader__.load({
       4: Object.freeze([[MINUTES.firstPeakStart, MINUTES.firstPeakEnd], [MINUTES.secondPeakStart, MINUTES.secondPeakEnd]]),
       5: Object.freeze([[MINUTES.firstPeakStart, MINUTES.firstPeakEnd], [MINUTES.secondPeakStart, MINUTES.secondPeakEnd]]),
     })
+    const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000
+    const DAY_MS = 24 * 60 * 60 * 1000
+    const TRANSITION_HORIZON_DAYS = 21
+    // Official State Council holiday periods, stored as Beijing calendar ranges.
+    const CHINA_HOLIDAY_RANGES = Object.freeze([
+      Object.freeze(['2026-01-01', '2026-01-03']),
+      Object.freeze(['2026-02-15', '2026-02-23']),
+      Object.freeze(['2026-04-04', '2026-04-06']),
+      Object.freeze(['2026-05-01', '2026-05-05']),
+      Object.freeze(['2026-06-19', '2026-06-21']),
+      Object.freeze(['2026-09-25', '2026-09-27']),
+      Object.freeze(['2026-10-01', '2026-10-07']),
+      Object.freeze(['2027-01-01', '2027-01-03']),
+      Object.freeze(['2027-02-05', '2027-02-13']),
+      Object.freeze(['2027-04-03', '2027-04-05']),
+      Object.freeze(['2027-05-01', '2027-05-05']),
+      Object.freeze(['2027-06-09', '2027-06-09']),
+      Object.freeze(['2027-09-15', '2027-09-15']),
+      Object.freeze(['2027-10-01', '2027-10-07']),
+    ])
+
+    function utcDateFromKey(key) {
+      const [year, month, day] = key.split('-').map(Number)
+      return Date.UTC(year, month - 1, day)
+    }
+
+    const CHINA_HOLIDAYS = new Set()
+    const chinaHolidayBoundaries = new Set()
+    for (const [startKey, endKey] of CHINA_HOLIDAY_RANGES) {
+      const start = utcDateFromKey(startKey)
+      const end = utcDateFromKey(endKey)
+      for (let day = start; day <= end; day += DAY_MS) {
+        CHINA_HOLIDAYS.add(new Date(day).toISOString().slice(0, 10))
+      }
+      chinaHolidayBoundaries.add(start - BEIJING_OFFSET_MS)
+      chinaHolidayBoundaries.add(end + DAY_MS - BEIJING_OFFSET_MS)
+    }
+    const CHINA_HOLIDAY_BOUNDARIES = Object.freeze([...chinaHolidayBoundaries].sort((a, b) => a - b))
 
     const DICTIONARIES = {
       ru: {
@@ -72,8 +110,17 @@ window.__ModuleLoader__.load({
 
     const pad2 = value => String(value).padStart(2, '0')
 
+    function chinaDateKey(date) {
+      return new Date(date.getTime() + BEIJING_OFFSET_MS).toISOString().slice(0, 10)
+    }
+
+    function isChinaHoliday(date) {
+      return CHINA_HOLIDAYS.has(chinaDateKey(date))
+    }
+
     /** Tariff for one local wall-clock instant. */
     function getStatus(date) {
+      if (isChinaHoliday(date)) return 'cheap'
       const day = date.getDay()
       const windows = SCHEDULE[day]
       if (windows === undefined) return 'cheap'
@@ -88,18 +135,28 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** The first schedule boundary strictly after the given local instant. */
+    /** The first instant after now where the effective tariff actually changes. */
     function getNextTransition(now) {
-      for (let offset = 0; offset <= 8; offset += 1) {
+      const nowTime = now.getTime()
+      const horizon = nowTime + TRANSITION_HORIZON_DAYS * DAY_MS
+      const candidates = []
+      for (let offset = 0; offset <= TRANSITION_HORIZON_DAYS; offset += 1) {
         const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
         const windows = SCHEDULE[day.getDay()]
         if (windows === undefined) continue
         for (const [start, end] of windows) {
-          const startAt = localBoundary(day, start)
-          if (startAt.getTime() > now.getTime()) return { at: startAt, status: 'peak' }
-          const endAt = localBoundary(day, end)
-          if (endAt.getTime() > now.getTime()) return { at: endAt, status: 'cheap' }
+          candidates.push(localBoundary(day, start), localBoundary(day, end))
         }
+      }
+      for (const boundary of CHINA_HOLIDAY_BOUNDARIES) {
+        if (boundary > nowTime && boundary < horizon) candidates.push(new Date(boundary))
+      }
+      candidates.sort((a, b) => a - b)
+      for (const at of candidates) {
+        if (at.getTime() <= nowTime) continue
+        const before = getStatus(new Date(at.getTime() - 1))
+        const after = getStatus(at)
+        if (before !== after) return { at, status: after }
       }
       return null
     }
@@ -620,7 +677,12 @@ window.__ModuleLoader__.load({
         VERSION,
         RATES,
         SCHEDULE,
+        CHINA_HOLIDAY_RANGES,
+        CHINA_HOLIDAYS,
+        CHINA_HOLIDAY_BOUNDARIES,
         DICTIONARIES,
+        chinaDateKey,
+        isChinaHoliday,
         getStatus,
         getNextTransition,
         getTariffState,
