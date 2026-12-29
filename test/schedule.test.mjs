@@ -36,6 +36,7 @@ vm.runInNewContext(source, {
   String,
   Boolean,
   Set,
+  Map,
   Error,
   TypeError,
   setTimeout,
@@ -166,6 +167,33 @@ test('user-facing multipliers match the requested tariff', () => {
   assert.equal(api.DICTIONARIES.ru['strip.peak'], 'Дорого ×2')
   assert.equal(api.DICTIONARIES.ru['strip.untilPeak'], 'до ×2')
   assert.equal(api.DICTIONARIES.ru['strip.untilCheap'], 'до ×1')
+})
+
+test('balance combines normal and bonus wallets per currency', () => {
+  const ready = {
+    status: 'ready',
+    value: [
+      { currency: 'USD', balance: '0.00' },
+      { currency: 'CNY', balance: '2.50' },
+    ],
+    bonusWallets: [
+      { currency: 'CNY', balance: '12.57' },
+      { currency: 'USD', balance: '0.00' },
+    ],
+  }
+  assert.equal(api.formatBalanceValue(ready), '$0.00 + ¥15.07')
+  assert.equal(api.formatBalanceValue({
+    status: 'ready',
+    value: [],
+    bonusWallets: [{ currency: 'USD', balance: '1.239' }],
+  }), '$1.23')
+  assert.equal(api.formatBalanceValue({
+    status: 'ready',
+    value: [{ currency: 'CNY', balance: '0.004' }],
+    bonusWallets: [],
+  }), '<¥0.01')
+  assert.equal(api.formatBalanceValue(null), '—')
+  assert.equal(api.formatBalanceValue({ status: 'failed' }), '—')
 })
 
 test('Russian and English dictionaries cover the same keys and placeholders', () => {

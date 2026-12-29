@@ -1,7 +1,7 @@
 {
   "name": "dsh-deepseek-tariff",
-  "version": "0.7.0",
-  "description": "DeepSeek tariff indicator for DeepSeek Harness: local-time peak and off-peak windows in the sidebar footer.",
+  "version": "0.8.0",
+  "description": "DeepSeek tariff indicator for DeepSeek Harness: local-time peak and off-peak windows, countdown, schedule, and account balance in the sidebar footer.",
   "author": "Moe",
   "license": "MIT",
   "type": "module",
@@ -41,6 +41,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-settings-account",
         "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-locale"
       ]

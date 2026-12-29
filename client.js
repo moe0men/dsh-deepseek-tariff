@@ -1,7 +1,8 @@
 /**
  * Sidebar-foot tariff indicator. Shows the current DeepSeek traffic multiplier
- * and opens a compact local-time schedule card. All times come from the
- * computer's clock; no network request or credentials are used.
+ * and opens a compact local-time schedule card with the account balance.
+ * Schedule data is local; balance is read only through DSH's sanitized account
+ * Remote while the card is open, and this plugin stores no credentials.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-deepseek-tariff',
@@ -11,7 +12,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.7.0'
+    const VERSION = '0.8.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -82,6 +83,7 @@ window.__ModuleLoader__.load({
         'schedule.weekend.periods': 'весь день',
         'schedule.peak': 'дорого ×2',
         'schedule.cheap': 'дёшево ×1',
+        'balance.title': 'Баланс',
         close: 'Закрыть',
         'button.ariaCheap': 'Тариф DeepSeek: сейчас дёшево ×1. До дорогого времени {duration}. Нажмите, чтобы открыть расписание.',
         'button.ariaPeak': 'Тариф DeepSeek: сейчас дорого ×2. До дешёвого времени {duration}. Нажмите, чтобы открыть расписание.',
@@ -102,6 +104,7 @@ window.__ModuleLoader__.load({
         'schedule.weekend.periods': 'all day',
         'schedule.peak': 'peak ×2',
         'schedule.cheap': 'off-peak ×1',
+        'balance.title': 'Balance',
         close: 'Close',
         'button.ariaCheap': 'DeepSeek tariff: off-peak ×1 now. Until peak time: {duration}. Press to open the schedule.',
         'button.ariaPeak': 'DeepSeek tariff: peak ×2 now. Until off-peak time: {duration}. Press to open the schedule.',
@@ -212,6 +215,44 @@ window.__ModuleLoader__.load({
       return text.replace(/\{(\w+)\}/g, (match, key) => (
         Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match
       ))
+    }
+
+    const CURRENCY_SYMBOLS = Object.freeze({ USD: '$', CNY: '¥' })
+    const CURRENCY_ORDER = Object.freeze(['USD', 'CNY'])
+
+    function formatMoney(amount, symbol) {
+      if (!Number.isFinite(amount)) return null
+      if (amount === 0) return `${symbol}0.00`
+      if (amount < 0) {
+        const absolute = Math.abs(amount)
+        return `-${symbol}${absolute < 0.01 ? '0.01' : absolute.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      }
+      if (amount < 0.01) return `<${symbol}0.01`
+      const truncated = Math.floor(amount * 100 + 1e-9) / 100
+      return `${symbol}${truncated.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    }
+
+    /** Sum normal and bonus wallets per currency for the balance row. */
+    function formatBalanceValue(balance) {
+      if (balance === null || balance === undefined || balance.status !== 'ready') return '—'
+      const totals = new Map()
+      const add = (wallet) => {
+        if (wallet === null || typeof wallet !== 'object') return
+        if (wallet.currency !== 'USD' && wallet.currency !== 'CNY') return
+        const amount = Number(wallet.balance)
+        if (!Number.isFinite(amount)) return
+        totals.set(wallet.currency, (totals.get(wallet.currency) ?? 0) + amount)
+      }
+      for (const wallet of Array.isArray(balance.value) ? balance.value : []) add(wallet)
+      for (const wallet of Array.isArray(balance.bonusWallets) ? balance.bonusWallets : []) {
+        if (Number(wallet?.balance) === 0) continue
+        add(wallet)
+      }
+      const parts = CURRENCY_ORDER
+        .filter(currency => totals.has(currency))
+        .map(currency => formatMoney(totals.get(currency), CURRENCY_SYMBOLS[currency]))
+        .filter(part => part !== null)
+      return parts.length > 0 ? parts.join(' + ') : '—'
     }
 
     function useNow() {
@@ -491,6 +532,27 @@ window.__ModuleLoader__.load({
   line-height: 16px;
 }
 .tariff-row-sub { font-variant-numeric: tabular-nums; }
+.tariff-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+.tariff-balance-label {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+}
+.tariff-balance-value {
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 @media (hover: hover) {
   .tariff-button:hover {
     border-color: var(--dsw-alias-border-l2);
@@ -502,7 +564,7 @@ window.__ModuleLoader__.load({
 }
 `
 
-    function TariffIndicator({ wide = true, t, useDocumentViewport }) {
+    function TariffIndicator({ wide = true, t, useDocumentViewport, loadBalance }) {
       const now = useNow()
       const state = getTariffState(now)
       const isPeak = state.status === 'peak'
@@ -519,6 +581,7 @@ window.__ModuleLoader__.load({
 
       const [open, setOpen] = useState(false)
       const [anchor, setAnchor] = useState(null)
+      const [balanceText, setBalanceText] = useState('…')
       const rootRef = useRef(null)
       const triggerRef = useRef(null)
       const closeRef = useRef(null)
@@ -571,6 +634,29 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!wide) setOpen(false)
       }, [wide])
+
+      useEffect(() => {
+        if (!open) return undefined
+        if (typeof loadBalance !== 'function') {
+          setBalanceText('—')
+          return undefined
+        }
+        let cancelled = false
+        const refresh = async () => {
+          try {
+            const value = await loadBalance()
+            if (!cancelled) setBalanceText(formatBalanceValue(value))
+          } catch {
+            if (!cancelled) setBalanceText(current => (current === '…' ? '—' : current))
+          }
+        }
+        void refresh()
+        const timer = setInterval(() => { void refresh() }, 60_000)
+        return () => {
+          cancelled = true
+          clearInterval(timer)
+        }
+      }, [open, loadBalance])
 
       useEffect(() => {
         if (!open) return undefined
@@ -640,6 +726,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'tariff-row-sub' }, t('schedule.weekend.periods')),
           ),
         ),
+        h('hr', { className: 'tariff-divider' }),
+        h('div', { className: 'tariff-balance' },
+          h('span', { className: 'tariff-balance-label' }, t('balance.title')),
+          h('span', { className: 'tariff-balance-value', 'aria-live': 'polite' }, balanceText),
+        ),
       )
         : null
 
@@ -672,7 +763,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'remote', 'remote:account', 'accountUi'],
       __test: {
         VERSION,
         RATES,
@@ -693,14 +784,22 @@ window.__ModuleLoader__.load({
         formatOffset,
         detectTimeZone,
         fill,
+        formatBalanceValue,
       },
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, DICTIONARIES), 'deepseek-tariff: dictionaries')
+        const loadBalance = async () => {
+          const client = ctx.accountUi.clientMetadata(ctx.locale.getSnapshot().active)
+          const result = await ctx.remote.account.getBalance(client)
+          if (!result.ok) throw new Error('DeepSeek account balance request failed')
+          return result.value
+        }
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action',
           id: 'deepseek-tariff',
           order: 20,
           locale: NS,
+          inject: () => ({ loadBalance }),
         }, TariffIndicator))
       },
     }
