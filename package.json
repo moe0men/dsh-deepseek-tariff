@@ -1,0 +1,49 @@
+{
+  "name": "dsh-deepseek-tariff",
+  "version": "0.1.0",
+  "description": "DeepSeek tariff indicator for DeepSeek Harness: local-time peak and off-peak windows in the sidebar footer.",
+  "author": "Moe",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "homepage": "https://github.com/moe0men/dsh-deepseek-tariff#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moe0men/dsh-deepseek-tariff.git"
+  },
+  "bugs": {
+    "url": "https://github.com/moe0men/dsh-deepseek-tariff/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "test"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  }
+}

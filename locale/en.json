@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek tariff indicator",
+    "description": "Adds a slim strip above the “Logged in to DeepSeek” button at the bottom of the sidebar. The strip shows the current tariff multiplier and the time until the next change; click it to open a card with the schedule, local time, and the automatically detected time zone. Weekdays from 04:00 to 07:00 and from 09:00 to 13:00 use ×2; all other times and the whole weekend use ×1. The plugin makes no network requests, does not show a real currency cost, and reads the computer's system clock."
+  }
+}
