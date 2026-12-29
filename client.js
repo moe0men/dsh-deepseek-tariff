@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.5.0'
+    const VERSION = '0.6.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -38,9 +38,9 @@ window.__ModuleLoader__.load({
         'strip.untilCheap': 'до ×1',
         'panel.title': 'Тариф DeepSeek',
         'schedule.title': 'Расписание',
-        'schedule.weekdays': 'Пн–Пт',
-        'schedule.weekdays.periods': '04:00–07:00 · 09:00–13:00',
-        'schedule.weekend': 'Сб–Вс',
+        'schedule.weekdays': 'Пн - Пт',
+        'schedule.weekdays.periods': '04:00 - 07:00 · 09:00 - 13:00',
+        'schedule.weekend': 'Сб - Вс',
         'schedule.weekend.periods': 'весь день',
         'schedule.peak': 'дорого ×2',
         'schedule.cheap': 'дёшево ×1',
@@ -58,9 +58,9 @@ window.__ModuleLoader__.load({
         'strip.untilCheap': 'to ×1',
         'panel.title': 'DeepSeek tariff',
         'schedule.title': 'Schedule',
-        'schedule.weekdays': 'Mon–Fri',
-        'schedule.weekdays.periods': '04:00–07:00 · 09:00–13:00',
-        'schedule.weekend': 'Sat–Sun',
+        'schedule.weekdays': 'Mon - Fri',
+        'schedule.weekdays.periods': '04:00 - 07:00 · 09:00 - 13:00',
+        'schedule.weekend': 'Sat - Sun',
         'schedule.weekend.periods': 'all day',
         'schedule.peak': 'peak ×2',
         'schedule.cheap': 'off-peak ×1',
@@ -258,14 +258,26 @@ window.__ModuleLoader__.load({
 }
 .tariff-countdown {
   flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
   margin-left: auto;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.tariff-countdown-target { font-weight: 400; }
+.tariff-countdown-target {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.tariff-countdown-time {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
 .tariff-chevron {
   flex: none;
   display: inline-flex;
@@ -595,8 +607,7 @@ window.__ModuleLoader__.load({
       h('span', { className: 'tariff-rail-value', 'aria-hidden': true }, `×${RATES[state.status]}`),
       h('span', { className: 'tariff-countdown', 'aria-hidden': true },
         h('span', { className: 'tariff-countdown-target' }, t(nextIsPeak ? 'strip.untilPeak' : 'strip.untilCheap')),
-        ' ',
-        clockText,
+        h('span', { className: 'tariff-countdown-time' }, clockText),
       ),
       h('span', { className: 'tariff-chevron' }, h(ChevronIcon, { open })),
       ),
