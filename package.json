@@ -1,6 +1,6 @@
 {
   "name": "dsh-deepseek-tariff",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "DeepSeek tariff indicator for DeepSeek Harness: local-time peak and off-peak windows in the sidebar footer.",
   "author": "Moe",
   "license": "MIT",

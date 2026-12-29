@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.3.0'
+    const VERSION = '0.4.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -38,7 +38,6 @@ window.__ModuleLoader__.load({
         'strip.untilCheap': 'до ×1',
         'panel.title': 'Тариф DeepSeek',
         'schedule.title': 'Расписание',
-        'schedule.local': 'местное время',
         'schedule.weekdays': 'Пн–Пт',
         'schedule.weekdays.periods': '04:00–07:00 · 09:00–13:00',
         'schedule.weekend': 'Сб–Вс',
@@ -59,7 +58,6 @@ window.__ModuleLoader__.load({
         'strip.untilCheap': 'to ×1',
         'panel.title': 'DeepSeek tariff',
         'schedule.title': 'Schedule',
-        'schedule.local': 'local time',
         'schedule.weekdays': 'Mon–Fri',
         'schedule.weekdays.periods': '04:00–07:00 · 09:00–13:00',
         'schedule.weekend': 'Sat–Sun',
@@ -316,13 +314,6 @@ window.__ModuleLoader__.load({
   line-height: 1.45;
   outline: none;
 }
-.tariff-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  flex: none;
-}
 .tariff-close {
   flex: none;
   display: inline-flex;
@@ -350,6 +341,12 @@ window.__ModuleLoader__.load({
   background: var(--dsw-alias-border-l1);
 }
 .tariff-countdown-block { flex: none; }
+.tariff-countdown-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .tariff-until {
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
@@ -385,8 +382,6 @@ window.__ModuleLoader__.load({
 .tariff-section-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
   margin-bottom: 1px;
 }
 .tariff-section-title {
@@ -396,12 +391,6 @@ window.__ModuleLoader__.load({
   letter-spacing: 0.08em;
   line-height: 16px;
   text-transform: uppercase;
-}
-.tariff-section-meta {
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 16px;
-  white-space: nowrap;
 }
 .tariff-row {
   display: flex;
@@ -546,24 +535,23 @@ window.__ModuleLoader__.load({
           'aria-label': t('panel.title'),
           style: anchor,
         },
-        h('div', { className: 'tariff-panel-head' },
-          h('button', {
-            ref: closeRef,
-            type: 'button',
-            className: 'tariff-close',
-            'aria-label': t('close'),
-            onClick: closePanel,
-          }, h(CloseIcon)),
-        ),
         h('div', { className: `tariff-countdown-block next-${pendingStatus}` },
-          h('div', { className: 'tariff-until' }, t(nextIsPeak ? 'until.peak' : 'until.cheap')),
+          h('div', { className: 'tariff-countdown-head' },
+            h('div', { className: 'tariff-until' }, t(nextIsPeak ? 'until.peak' : 'until.cheap')),
+            h('button', {
+              ref: closeRef,
+              type: 'button',
+              className: 'tariff-close',
+              'aria-label': t('close'),
+              onClick: closePanel,
+            }, h(CloseIcon)),
+          ),
           h('div', { className: 'tariff-timer', role: 'timer' }, durationText),
         ),
         h('hr', { className: 'tariff-divider' }),
         h('div', { className: 'tariff-schedule' },
           h('div', { className: 'tariff-section-head' },
             h('span', { className: 'tariff-section-title' }, t('schedule.title')),
-            h('span', { className: 'tariff-section-meta' }, t('schedule.local')),
           ),
           h('div', { className: 'tariff-row' },
             h('div', { className: 'tariff-row-main' },
