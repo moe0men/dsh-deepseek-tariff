@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
     const NS = 'deepseekTariff'
-    const VERSION = '0.1.0'
+    const VERSION = '0.2.0'
     const RATES = Object.freeze({ cheap: 1, peak: 2 })
     const MINUTES = Object.freeze({
       firstPeakStart: 4 * 60,
@@ -57,9 +57,6 @@ window.__ModuleLoader__.load({
         'schedule.peak': 'дорого ×2',
         'schedule.cheap': 'дёшево ×1',
         'schedule.weekdaysOutside': 'В будни вне этих окон — дёшево ×1.',
-        'timezone.title': 'Часовой пояс',
-        'timezone.auto': 'Определяется автоматически по системным часам компьютера.',
-        'note.multiplier': 'Множитель к базовому тарифу, а не итоговая стоимость.',
         close: 'Закрыть',
         'button.ariaCheap': 'Тариф DeepSeek: сейчас дёшево ×1. До дорогого времени {duration}. Нажмите, чтобы открыть расписание.',
         'button.ariaPeak': 'Тариф DeepSeek: сейчас дорого ×2. До дешёвого времени {duration}. Нажмите, чтобы открыть расписание.',
@@ -93,9 +90,6 @@ window.__ModuleLoader__.load({
         'schedule.peak': 'peak ×2',
         'schedule.cheap': 'off-peak ×1',
         'schedule.weekdaysOutside': 'Weekdays outside these windows are off-peak ×1.',
-        'timezone.title': 'Time zone',
-        'timezone.auto': 'Detected automatically from the computer’s system clock.',
-        'note.multiplier': 'A multiplier of the base rate, not a final price.',
         close: 'Close',
         'button.ariaCheap': 'DeepSeek tariff: off-peak ×1 now. Until peak time: {duration}. Press to open the schedule.',
         'button.ariaPeak': 'DeepSeek tariff: peak ×2 now. Until off-peak time: {duration}. Press to open the schedule.',
@@ -255,9 +249,9 @@ window.__ModuleLoader__.load({
   height: 30px;
   margin: 0 0 6px;
   padding: 0 9px;
-  border: 1px solid color-mix(in srgb, var(--tariff-color) 24%, var(--dsw-alias-border-l1));
+  border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--tariff-color) 8%, var(--dsw-alias-bg-layer-1));
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
@@ -349,22 +343,9 @@ window.__ModuleLoader__.load({
 .tariff-panel-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   flex: none;
-}
-.tariff-panel-title {
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-}
-.tariff-panel-version {
-  margin-left: 6px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 10px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
 }
 .tariff-close {
   flex: none;
@@ -414,12 +395,6 @@ window.__ModuleLoader__.load({
 .tariff-clock-time {
   font-size: 13px;
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.tariff-clock-zone {
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -520,40 +495,10 @@ window.__ModuleLoader__.load({
   line-height: 16px;
 }
 .tariff-row-sub { font-variant-numeric: tabular-nums; }
-.tariff-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  flex: none;
-}
-.tariff-meta-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  line-height: 16px;
-}
-.tariff-meta-value {
-  min-width: 0;
-  color: var(--dsw-alias-label-primary);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.tariff-meta-note,
-.tariff-footnote {
-  color: var(--dsw-alias-label-secondary);
-  font-size: 10.5px;
-  line-height: 15px;
-}
-.tariff-footnote { flex: none; }
 @media (hover: hover) {
   .tariff-button:hover {
-    border-color: color-mix(in srgb, var(--tariff-color) 42%, var(--dsw-alias-border-l1));
-    background: color-mix(in srgb, var(--tariff-color) 13%, var(--dsw-alias-bg-layer-1));
+    border-color: var(--dsw-alias-border-l2);
+    background: color-mix(in srgb, var(--dsw-alias-label-primary) 5%, var(--dsw-alias-bg-layer-1));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -573,9 +518,6 @@ window.__ModuleLoader__.load({
         seconds: pad2(duration.seconds),
       })
       const clockText = formatClock(duration)
-      const offsetText = formatOffset(now)
-      const zone = detectTimeZone()
-      const timezoneText = zone === '' ? offsetText : `${offsetText} · ${zone}`
       const nextTime = state.nextChange === null ? '' : formatTime(state.nextChange)
       const nextDay = state.nextChange === null ? '' : t(`weekday.${state.nextChange.getDay()}`)
       const label = t(isPeak ? 'strip.peak' : 'strip.cheap')
@@ -670,10 +612,6 @@ window.__ModuleLoader__.load({
           style: anchor,
         },
         h('div', { className: 'tariff-panel-head' },
-          h('div', { className: 'tariff-panel-title' },
-            t('panel.title'),
-            h('span', { className: 'tariff-panel-version' }, `v${VERSION}`),
-          ),
           h('button', {
             ref: closeRef,
             type: 'button',
@@ -692,7 +630,6 @@ window.__ModuleLoader__.load({
           ),
           h('div', { className: 'tariff-clock', 'aria-label': t('panel.localTime') },
             h('div', { className: 'tariff-clock-time' }, `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`),
-            h('div', { className: 'tariff-clock-zone' }, offsetText),
           ),
         ),
         h('hr', { className: 'tariff-divider' }),
@@ -725,14 +662,6 @@ window.__ModuleLoader__.load({
           ),
           h('div', { className: 'tariff-schedule-note' }, t('schedule.weekdaysOutside')),
         ),
-        h('div', { className: 'tariff-meta' },
-          h('div', { className: 'tariff-meta-row' },
-            h('span', null, t('timezone.title')),
-            h('span', { className: 'tariff-meta-value' }, timezoneText),
-          ),
-          h('div', { className: 'tariff-meta-note' }, t('timezone.auto')),
-        ),
-        h('div', { className: 'tariff-footnote' }, t('note.multiplier')),
       )
         : null
 
